@@ -10,154 +10,127 @@ class StudentsDetailsPage extends StatefulWidget {
 }
 
 class _StudentsDetailsPageState extends State<StudentsDetailsPage> {
-  final firstNameController = TextEditingController();
-  final lastNameController = TextEditingController();
+  final firstName = TextEditingController();
+  final lastName = TextEditingController();
 
   String? department;
   String? gender;
 
-  @override
-  void dispose() {
-    firstNameController.dispose();
-    lastNameController.dispose();
-    super.dispose();
+  List<Map<String, String>> students = [];
+
+  void submit() {
+    if (firstName.text.isEmpty ||
+        lastName.text.isEmpty ||
+        department == null ||
+        gender == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Fill all fields')),
+      );
+      return;
+    }
+
+    setState(() {
+      students.add({
+        'name': '${firstName.text} ${lastName.text}',
+        'department': department!,
+        'gender': gender!,
+      });
+
+      firstName.clear();
+      lastName.clear();
+      department = null;
+      gender = null;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Students Details'),
-      ),
-      body: Padding(
+      appBar: AppBar(title: const Text('Students Details')),
+      body: ListView(
         padding: const EdgeInsets.all(16),
-        child: ListView(
-          children: [
-            TextFormField(
-              controller: firstNameController,
-              decoration: const InputDecoration(
-                labelText: 'First Name',
-                border: OutlineInputBorder(),
-              ),
+        children: [
+          TextField(
+            controller: firstName,
+            decoration: const InputDecoration(
+              labelText: 'First Name',
+              border: OutlineInputBorder(),
             ),
-            const SizedBox(height: 12),
-
-            TextFormField(
-              controller: lastNameController,
-              decoration: const InputDecoration(
-                labelText: 'Last Name',
-                border: OutlineInputBorder(),
-              ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: lastName,
+            decoration: const InputDecoration(
+              labelText: 'Last Name',
+              border: OutlineInputBorder(),
             ),
-            const SizedBox(height: 12),
+          ),
+          const SizedBox(height: 10),
 
-            DropdownButtonFormField<String>(
-              decoration: const InputDecoration(
-                labelText: 'Select Department',
-                border: OutlineInputBorder(),
-              ),
-              value: department,
-              items: const [
-                DropdownMenuItem(
-                  value: 'BCA',
-                  child: Text('BCA'),
-                ),
-                DropdownMenuItem(
-                  value: 'BBA',
-                  child: Text('BBA'),
-                ),
-                DropdownMenuItem(
-                  value: 'BIT',
-                  child: Text('BIT'),
-                ),
-                DropdownMenuItem(
-                  value: 'BBS',
-                  child: Text('BBS'),
-                ),
-              ],
-              onChanged: (value) {
-                setState(() {
-                  department = value;
-                });
-              },
+          DropdownButtonFormField<String>(
+            value: department,
+            decoration: const InputDecoration(
+              labelText: 'Select Department',
+              border: OutlineInputBorder(),
             ),
-            const SizedBox(height: 12),
+            items: ['BCA', 'BBA', 'BIT', 'BBS']
+                .map((d) => DropdownMenuItem(
+                      value: d,
+                      child: Text(d),
+                    ))
+                .toList(),
+            onChanged: (v) => setState(() => department = v),
+          ),
 
-            const Text('Select Gender'),
-            RadioListTile<String>(
-              title: const Text('Male'),
-              value: 'Male',
+          const SizedBox(height: 10),
+          const Text('Select Gender'),
+
+          ...['Male', 'Female', 'Other'].map(
+            (g) => RadioListTile<String>(
+              title: Text(g),
+              value: g,
               groupValue: gender,
-              onChanged: (value) {
-                setState(() {
-                  gender = value;
-                });
-              },
+              onChanged: (v) => setState(() => gender = v),
             ),
-            RadioListTile<String>(
-              title: const Text('Female'),
-              value: 'Female',
-              groupValue: gender,
-              onChanged: (value) {
-                setState(() {
-                  gender = value;
-                });
-              },
-            ),
-            RadioListTile<String>(
-              title: const Text('Other'),
-              value: 'Other',
-              groupValue: gender,
-              onChanged: (value) {
-                setState(() {
-                  gender = value;
-                });
-              },
-            ),
+          ),
 
-            const SizedBox(height: 12),
+          ElevatedButton(
+            onPressed: submit,
+            child: const Text('Submit'),
+          ),
 
-            ElevatedButton(
-              onPressed: () {
-                if (firstNameController.text.isEmpty ||
-                    lastNameController.text.isEmpty ||
-                    department == null ||
-                    gender == null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Please fill all fields'),
+          const SizedBox(height: 15),
+          const Text(
+            'Student Records',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          ...students.asMap().entries.map((e) => Card(
+                child: ListTile(
+                  title: Text(e.value['name']!),
+                  subtitle: Text(
+                    '${e.value['department']} - ${e.value['gender']}',
+                  ),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete, color: Colors.red),
+                    onPressed: () => setState(
+                      () => students.removeAt(e.key),
                     ),
-                  );
-                } else {
-                  showDialog(
-                    context: context,
-                    builder: (context) {
-                      return AlertDialog(
-                        title: const Text('Student Details'),
-                        content: Text(
-                          'Name: ${firstNameController.text} '
-                          '${lastNameController.text}\n'
-                          'Department: $department\n'
-                          'Gender: $gender',
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () {
-                              Navigator.pop(context);
-                            },
-                            child: const Text('OK'),
-                          ),
-                        ],
-                      );
-                    },
-                  );
-                }
-              },
-              child: const Text('Submit'),
-            ),
-          ],
-        ),
+                  ),
+                ),
+              )),
+        ],
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    firstName.dispose();
+    lastName.dispose();
+    super.dispose();
   }
 }
